@@ -1,0 +1,70 @@
+# Backend local-path del domain home. El export NFS lo hace el HOST (nfs-kernel-server),
+# no este Deployment — evita conflicto con rpcbind :111 del nodo y cuelgues de nfsd.
+# Ver: weblogic-14c/scripts/setup-host-nfs-export.sh
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nfs-backend
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nfs-server
+  namespace: weblogic-14c
+  labels:
+    app: nfs-server
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: nfs-server
+  template:
+    metadata:
+      labels:
+        app: nfs-server
+    spec:
+      containers:
+        - name: nfs-server
+          image: itsthenetwork/nfs-server-alpine:latest
+          securityContext:
+            privileged: true
+          env:
+            - name: SHARED_DIRECTORY
+              value: /nfsshare
+          ports:
+            - name: nfs
+              containerPort: 2049
+          volumeMounts:
+            - name: backend
+              mountPath: /nfsshare
+      volumes:
+        - name: backend
+          persistentVolumeClaim:
+            claimName: nfs-backend
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nfs-server
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  selector:
+    app: nfs-server
+  ports:
+    - name: nfs
+      port: 2049
+      targetPort: 2049

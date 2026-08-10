@@ -1,0 +1,14 @@
+# CAMBIAR middleware.host.com → tu FQDN
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: weblogic-proxy-ssl
+spec:
+  headers:
+    customRequestHeaders:
+      WL-Proxy-SSL: "true"
+      X-Forwarded-Proto: "https"
+      X-Forwarded-Port: "7002"
+      X-Forwarded-Host: "middleware.host.com:7002"
+    customResponseHeaders:
+      Cache-Control: "no-store"

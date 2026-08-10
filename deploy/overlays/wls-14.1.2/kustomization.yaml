@@ -1,0 +1,42 @@
+# Overlay WebLogic Server 14.1.2
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+
+labels:
+  - pairs:
+      weblogic.deployment/overlay: wls-14.1.2
+    includeSelectors: false
+
+patches:
+  - path: patches/domain-frontend.yaml
+    target:
+      group: weblogic.oracle
+      version: v9
+      kind: Domain
+      name: prd-nexia
+  - path: patches/ingress-host.yaml
+    target:
+      group: traefik.io
+      version: v1alpha1
+      kind: IngressRoute
+      name: prd-nexia-admin-secure
+  - path: patches/middleware-host.yaml
+    target:
+      group: traefik.io
+      version: v1alpha1
+      kind: Middleware
+      name: weblogic-proxy-ssl
+  - path: patches/pv-nfs-server.yaml
+    target:
+      version: v1
+      kind: PersistentVolume
+      name: wls14c-domain-pv
+  - path: patches/cluster-replicas.yaml
+    target:
+      group: weblogic.oracle
+      version: v1
+      kind: Cluster
+      name: prd-nexia-wls-cluster

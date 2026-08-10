@@ -1,0 +1,17 @@
+#!/usr/sbin/nft -f
+# Fragmento de ejemplo: Traefik → consola WebLogic (HTTPS 7002)
+# Sin direcciones IP ni datos de un host concreto.
+# Preferible integrar la regla en tu chain input existente.
+#
+#   nft -c -f host/nftables/weblogic-console.nft
+#   nft -f host/nftables/weblogic-console.nft
+#   nft delete table inet weblogic_console
+#
+flush table inet weblogic_console
+
+table inet weblogic_console {
+  chain input {
+    type filter hook input priority 0; policy accept;
+    tcp dport 7002 ct state new,established accept
+  }
+}

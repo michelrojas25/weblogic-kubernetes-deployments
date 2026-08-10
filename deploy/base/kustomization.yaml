@@ -1,0 +1,18 @@
+# Base reutilizable — WebLogic en Kubernetes (WKO + NFS + Oracle + Traefik admin).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - nfs-backend.yaml
+  - oracle.yaml
+  - domain-pv-pvc.yaml
+  - cluster.yaml
+  - domain.yaml
+  - ingress-admin.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: weblogic-kubernetes-deployments
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false

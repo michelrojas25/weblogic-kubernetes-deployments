@@ -1,0 +1,32 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Modelo WDT · Dominio JRF "PRD_nexia" (laboratorio WebLogic 14.1.2)
+# Topología: AdminServer + cluster 'wls_cluster' con 2 managed servers.
+# Secretos en creación vía macros @@SECRET@@ (WKO):
+#   - __weblogic-credentials__  → usuario/clave del AdminServer
+#   - <domainUID>-rcu-access    → prefijo, claves y connect string de RCU
+# ─────────────────────────────────────────────────────────────────────────────
+domainInfo:
+  AdminUserName: '@@SECRET:__weblogic-credentials__:username@@'
+  AdminPassword: '@@SECRET:__weblogic-credentials__:password@@'
+  ServerStartMode: prod
+  RCUDbInfo:
+    rcu_prefix:          '@@SECRET:@@ENV:DOMAIN_UID@@-rcu-access:rcu_prefix@@'
+    rcu_schema_password: '@@SECRET:@@ENV:DOMAIN_UID@@-rcu-access:rcu_schema_password@@'
+    rcu_admin_password:  '@@SECRET:@@ENV:DOMAIN_UID@@-rcu-access:rcu_admin_password@@'
+    rcu_db_conn_string:  '@@SECRET:@@ENV:DOMAIN_UID@@-rcu-access:rcu_db_conn_string@@'
+
+topology:
+  Name: PRD_nexia
+  AdminServerName: AdminServer
+  Server:
+    AdminServer:
+      ListenPort: 7001
+    wls-ms1:
+      ListenPort: 8011
+      Cluster: wls_cluster
+    wls-ms2:
+      ListenPort: 8011
+      Cluster: wls_cluster
+  Cluster:
+    wls_cluster:
+      ClusterMessagingMode: unicast

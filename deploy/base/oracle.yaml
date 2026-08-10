@@ -1,0 +1,98 @@
+# Oracle Free 23c — base de datos para RCU (esquemas JRF del dominio).
+#
+# CAMBIAR OBLIGATORIO en lab real (no production defaults):
+#   ORACLE_PASSWORD  y  APP_USER_PASSWORD
+# Debe ser la MISMA clave que rcu_admin_password en manifests/40-secrets.yaml
+#
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: oracle-data
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 15Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: oracle
+  namespace: weblogic-14c
+  labels:
+    app: oracle
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: oracle
+  template:
+    metadata:
+      labels:
+        app: oracle
+    spec:
+      containers:
+        - name: oracle
+          image: gvenzl/oracle-free:23.9-full
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: listener
+              containerPort: 1521
+          env:
+            - name: ORACLE_PASSWORD
+              value: ChangeMe_OracleDB123
+            - name: APP_USER
+              value: admin
+            - name: APP_USER_PASSWORD
+              value: ChangeMe_OracleDB123
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 4Gi
+          startupProbe:
+            exec:
+              command:
+                - /opt/oracle/healthcheck.sh
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            failureThreshold: 60
+          readinessProbe:
+            exec:
+              command:
+                - /opt/oracle/healthcheck.sh
+            initialDelaySeconds: 90
+            periodSeconds: 20
+            failureThreshold: 40
+          volumeMounts:
+            - name: data
+              mountPath: /opt/oracle/oradata
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: oracle-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: oracle
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  selector:
+    app: oracle
+  ports:
+    - name: listener
+      port: 1521
+      targetPort: 1521

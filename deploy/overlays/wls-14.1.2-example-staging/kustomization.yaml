@@ -1,0 +1,17 @@
+# Overlay de ejemplo para un segundo entorno (NO se aplica por defecto).
+# Copia este directorio, renómbralo (p. ej. wls-14.1.2-staging) y ajusta patches.
+#
+# Uso:
+#   kubectl apply -k deploy/overlays/wls-14.1.2-example-staging
+#
+# Para una versión distinta de WebLogic (p. ej. parche PSU o 15c en el futuro):
+#   1) nueva imagen en docker/ + tag en patch domain-image.yaml
+#   2) overlay nuevo con commonAnnotations weblogic.version
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../wls-14.1.2
+
+# namePrefix: stg-   # solo si quieres aislar nombres (rompe domainUID salvo más patches)
+patches: []

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+    purpose: weblogic-ha

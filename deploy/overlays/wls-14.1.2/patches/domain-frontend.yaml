@@ -1,0 +1,15 @@
+# CAMBIAR middleware.host.com → tu FQDN
+apiVersion: weblogic.oracle/v9
+kind: Domain
+metadata:
+  name: prd-nexia
+spec:
+  adminServer:
+    serverPod:
+      env:
+        - name: JAVA_OPTIONS
+          value: >-
+            -Dweblogic.StdoutDebugEnabled=false
+            -Dweblogic.http.enabled=true
+            -Dweblogic.FrontendHost=middleware.host.com
+            -Dweblogic.FrontendHTTPSPort=7002

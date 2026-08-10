@@ -1,0 +1,7 @@
+# Ajusta réplicas del cluster WLS sin reescribir la base.
+apiVersion: weblogic.oracle/v1
+kind: Cluster
+metadata:
+  name: prd-nexia-wls-cluster
+spec:
+  replicas: 2

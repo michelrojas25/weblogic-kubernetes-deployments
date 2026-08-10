@@ -1,0 +1,28 @@
+# Cluster WebLogic — 2 managed servers (wls-ms1, wls-ms2).
+# Nombre interno del cluster: wls_cluster (debe coincidir con el modelo WDT).
+apiVersion: weblogic.oracle/v1
+kind: Cluster
+metadata:
+  name: prd-nexia-wls-cluster
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  clusterName: wls_cluster
+  replicas: 2
+  maxConcurrentStartup: 1
+  serverPod:
+    startupProbe:
+      periodSeconds: 15
+      timeoutSeconds: 10
+      failureThreshold: 40
+    readinessProbe:
+      initialDelaySeconds: 120
+      periodSeconds: 15
+      timeoutSeconds: 15
+      failureThreshold: 20
+    livenessProbe:
+      initialDelaySeconds: 120
+      periodSeconds: 60
+      timeoutSeconds: 15
+      failureThreshold: 15

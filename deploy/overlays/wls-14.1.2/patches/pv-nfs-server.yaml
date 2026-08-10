@@ -1,0 +1,9 @@
+# CAMBIAR: host/IP del nodo que exporta NFS (lab mononodo = mismo FQDN a menudo)
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wls14c-domain-pv
+spec:
+  nfs:
+    server: middleware.host.com
+    path: /

@@ -1,0 +1,36 @@
+# PV/PVC RWX del domain home vía hostPath (mismo backend local-path).
+# Usar cuando nfsd del kernel está bloqueado y aún no hay reboot.
+# Tras reboot + setup-host-nfs-export.sh, volver a 30-domain-pv-pvc.yaml (NFS host).
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wls14c-domain-pv
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  hostPath:
+    path: /var/lib/rancher/k3s/storage/pvc-c896bff1-a98d-4556-b353-8bb6966ced91_weblogic-14c_nfs-backend
+    type: Directory
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: domain-shared
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: wls14c-domain-pv
+  resources:
+    requests:
+      storage: 20Gi

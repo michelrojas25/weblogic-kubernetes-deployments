@@ -1,0 +1,39 @@
+# PV/PVC RWX del domain home (NFS del host del nodo k3s).
+#
+# CAMBIAR: spec.nfs.server → IP o FQDN del nodo que exporta NFS
+#           (en mononodo suele ser el mismo hostname, ej. middleware.host.com)
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: wls14c-domain-pv
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions:
+    - nfsvers=4.1
+  nfs:
+    server: middleware.host.com
+    path: /
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: domain-shared
+  namespace: weblogic-14c
+  labels:
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: ""
+  volumeName: wls14c-domain-pv
+  resources:
+    requests:
+      storage: 20Gi

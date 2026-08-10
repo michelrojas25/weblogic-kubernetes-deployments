@@ -1,0 +1,32 @@
+# Secrets reales
+**/secrets/secrets.yaml
+**/40-secrets.yaml
+deploy/**/secrets.yaml
+
+# TLS / claves
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Kubeconfig / Rancher
+**/kubeconfig*
+**/*.kubeconfig
+.rancher/
+
+# Oracle binaries / WDT download
+docker/artifacts/*
+!docker/artifacts/.gitignore
+docker/wdt-domain/weblogic-deploy/
+docker/wdt-domain/*.zip
+
+# Local
+.DS_Store
+*.swp
+.idea/
+.vscode/
+*.tgz
+*.tar.gz
+*.jar
+domain-backup-*.tgz

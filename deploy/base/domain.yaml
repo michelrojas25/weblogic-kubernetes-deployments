@@ -1,0 +1,82 @@
+# Domain WebLogic JRF on PV (creado por el operador: DomainAndRCU).
+#
+# ANTES DE APLICAR — cambia al menos:
+#   - weblogic.FrontendHost  → tu FQDN (ejemplo lab: middleware.host.com)
+#
+apiVersion: weblogic.oracle/v9
+kind: Domain
+metadata:
+  name: prd-nexia
+  namespace: weblogic-14c
+  labels:
+    weblogic.domainUID: prd-nexia
+    app.kubernetes.io/part-of: weblogic-14c
+spec:
+  domainUID: prd-nexia
+  domainHome: /u01/app/oracle/user_projects/domains/PRD_nexia
+  domainHomeSourceType: PersistentVolume
+  image: weblogic-14c:local
+  imagePullPolicy: IfNotPresent
+  webLogicCredentialsSecret:
+    name: prd-nexia-weblogic-credentials
+  includeServerOutInPodLog: true
+  logHomeEnabled: true
+  logHome: /u01/app/oracle/user_projects/logs/prd-nexia
+  replicas: 2
+  serverStartPolicy: IfNeeded
+  adminServer:
+    adminChannelPortForwardingEnabled: true
+    serverPod:
+      env:
+        - name: JAVA_OPTIONS
+          value: >-
+            -Dweblogic.StdoutDebugEnabled=false
+            -Dweblogic.http.enabled=true
+            -Dweblogic.FrontendHost=middleware.host.com
+            -Dweblogic.FrontendHTTPSPort=7002
+      startupProbe:
+        periodSeconds: 15
+        timeoutSeconds: 10
+        failureThreshold: 40
+      readinessProbe:
+        initialDelaySeconds: 120
+        periodSeconds: 15
+        timeoutSeconds: 15
+        failureThreshold: 20
+      livenessProbe:
+        initialDelaySeconds: 120
+        periodSeconds: 30
+        timeoutSeconds: 15
+        failureThreshold: 60
+  clusters:
+    - name: prd-nexia-wls-cluster
+  configuration:
+    secrets:
+      - prd-nexia-rcu-access
+    initializeDomainOnPV:
+      domain:
+        createIfNotExists: DomainAndRCU
+        domainType: JRF
+        domainCreationImages:
+          - image: wls14c-domain-creation:v1
+        opss:
+          walletPasswordSecret: prd-nexia-opss-wallet-password-secret
+  serverPod:
+    env:
+      - name: JAVA_OPTIONS
+        value: -Dweblogic.StdoutDebugEnabled=false
+      - name: USER_MEM_ARGS
+        value: -Djava.security.egd=file:/dev/./urandom -Xms512m -Xmx1024m
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1536Mi
+      limits:
+        memory: 3Gi
+    volumeMounts:
+      - name: weblogic-domain-storage-volume
+        mountPath: /u01/app/oracle/user_projects
+    volumes:
+      - name: weblogic-domain-storage-volume
+        persistentVolumeClaim:
+          claimName: domain-shared

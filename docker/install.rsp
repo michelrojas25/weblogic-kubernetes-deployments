@@ -1,0 +1,8 @@
+[ENGINE]
+Response File Version=1.0.0.0.0
+
+[GENERIC]
+# Paquete completo: WebLogic + Coherence + JRF + EM (FMW Control) + OWSM.
+# (Forms/Reports y OHS NO forman parte de este instalador.)
+INSTALL_TYPE=Fusion Middleware Infrastructure
+ORACLE_HOME=/u01/app/oracle/Middleware

@@ -1,0 +1,29 @@
+# Traefik (k3s) — entryPoints necesarios para ESTE laboratorio.
+# Solo WebLogic + HTTPS estándar. Sin Kafka ni puertos de apps de negocio.
+#
+# Aplicar: kubectl apply -f traefik/traefik-helmchartconfig.yaml
+#
+# Certificado por defecto: secret k3s-serving (generado por k3s).
+# Ver docs/TLS-TRAEFIK.md para un certificado propio.
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  failurePolicy: reinstall
+  valuesContent: |
+    tlsStore:
+      default:
+        defaultCertificate:
+          secretName: k3s-serving
+    ports:
+      # WebLogic Admin / EM — HTTPS :7002
+      weblogic:
+        port: 8448
+        exposedPort: 7002
+        expose:
+          default: true
+        protocol: TCP
+        tls:
+          enabled: true
