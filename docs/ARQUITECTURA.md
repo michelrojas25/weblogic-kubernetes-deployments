@@ -25,6 +25,17 @@ Alcance de este repositorio (nada de Kafka ni apps de negocio).
               namespace: weblogic-operator (WKO)
 ```
 
+## Ciclo de vida: Operator, no Machines
+
+El operator **reemplaza** el modelo clásico *Machine + Node Manager remoto*:
+
+- No hace falta (ni se usa operativamente) un árbol **Machines** para arrancar MS.
+- Cada pod trae NM local (`127.0.0.1:5556`); el Admin **no** arranca otros pods por esa vía.
+- Arranque / reinicio / escala = Domain/Cluster CR + `kubectl` (borrar pods, `replicas`).
+- Remote Console: monitorizar y configurar; no orquestar el lifecycle en k8s.
+
+Detalle: [../README.md](../README.md#por-qué-no-hay-machines-todo-lo-mueve-el-operator) y [OPERACIONES.md](OPERACIONES.md#5-reinicios-escalado-y-por-qué-no-usas-machines).
+
 ## Namespaces
 
 | Namespace | Rol |

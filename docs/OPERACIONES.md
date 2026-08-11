@@ -119,15 +119,48 @@ kubectl -n weblogic-operator logs deploy/weblogic-operator --tail=50
 
 ---
 
-## 5. Reinicios y escalado
+## 5. Reinicios, escalado y por qué no usas Machines
+
+### 5.1 Quién manda el ciclo de vida
+
+El **WebLogic Kubernetes Operator** es la fuente de verdad:
+
+- Crea pods Admin / managed según Domain + Cluster CR.
+- Arranca **Node Manager solo dentro del pod** (típico `ListenAddress=127.0.0.1`, puerto `5556`) para lanzar `weblogic.Server` **en ese mismo contenedor**.
+- **No** depende de un recurso **Machine** del dominio para “llegar” a un host y arrancar el server a distancia.
+
+En dominio **on-prem**, Machine + NM en la red del host es el camino normal del botón Start de la consola. **Aquí no:** un Start desde Remote Console hacia `podIP:5556` suele fallar con *Connection refused*. Es diseño WKO, no un olvido de Machines.
+
+| Acción | Cómo |
+|---|---|
+| Reiniciar un managed | `kubectl delete pod ${DOMAIN_UID}-wls-msN` |
+| Reiniciar Admin | `kubectl delete pod ${DOMAIN_UID}-adminserver` |
+| Escalar réplicas | Cluster CR `spec.replicas` → apply |
+| Apagar dominio (lab) | Domain `serverStartPolicy: Never` o bajar réplicas a 0 |
 
 ```bash
 DOMAIN_UID=prd-nexia
+# Un MS
 kubectl -n weblogic-14c delete pod ${DOMAIN_UID}-wls-ms1
+# Ambos MS (operator puede arrancarlos en serie si maxConcurrentStartup=1)
+kubectl -n weblogic-14c delete pod ${DOMAIN_UID}-wls-ms1 ${DOMAIN_UID}-wls-ms2
+# Admin
 kubectl -n weblogic-14c delete pod ${DOMAIN_UID}-adminserver
+
+# Esperar estados
+kubectl -n weblogic-14c get domain "$DOMAIN_UID" \
+  -o jsonpath='{range .status.servers[*]}{.serverName}={.state} ready={.podReady}{"\n"}{end}'
 ```
 
-Escalar managed servers: `deploy/base/ y overlays: 50-cluster-crd.yaml` → `spec.replicas` → `kubectl apply -f …`.
+Escalar managed servers: parche/overlay de réplicas del Cluster CR (`patches/cluster-replicas.yaml` o `spec.replicas`) → `kubectl apply -k …`.
+
+### 5.2 Remote Console: Restart? y UNREACHABLE
+
+- **Restart? = true** → hay cambio de config pendiente en ese server. Solución: reiniciar el **pod** correspondiente (sección 5.1), no “añadir Machine”.
+- **State = UNREACHABLE** con pod `Running 1/1` → el Admin no ve el ServerRuntime (p. ej. Admin reiniciado hace horas y MS vivos desde hace días, o password/`boot.properties` desalineados). Suele bastar **recrear pods MS** (o todos) para re-sincronizar.
+- No interpretes el fallo de Start/Shutdown por NM como “managed abajo” sin mirar `kubectl get pods` y el Domain status.
+
+Validación con capturas: [README.md](../README.md#validación-con-weblogic-remote-console).
 
 ---
 
@@ -146,6 +179,8 @@ kubectl apply -f deploy/base/ y overlays: 70-ingress.yaml
 
 TLS: [TLS-TRAEFIK.md](TLS-TRAEFIK.md).
 
+**Dos capas de TLS:** certificado en **Traefik :7002** (navegador / Remote Console) ≠ keystores **Demo Identity/Trust** dentro de WebLogic (avisos 091032 del security report). Ver README (Security warnings).
+
 ---
 
 ## 7. Contraseñas
@@ -159,6 +194,17 @@ kubectl -n weblogic-14c delete pod -l weblogic.domainUID=prd-nexia
 
 **Nunca** subas `40-secrets.yaml` real a GitHub. **Cambia** todos los `ChangeMe_*` antes de publicar el host a Internet.
 
+### 7.1 Rotar password de `weblogic` (cuidado)
+
+No basta con editar el Secret y reiniciar a ciegas. En producción/lab se acopla:
+
+1. Usuario en el realm (LDAP embebido del Admin).  
+2. `boot.properties` cifrado en domain home (Admin y cada MS).  
+3. Secret `…-weblogic-credentials` que usa el operator.  
+4. A veces el **introspect ConfigMap** del operator reescribe boot identity.
+
+Evíta caracteres que rompan `java.util.Properties` en `boot.properties` (p. ej. `#` sin cuidado). Tras rotar: alinea Secret + identity de arranque y **reinicia pods** Admin y managed. Si ves lockouts BEA-090078 / “User … locked”, hay clientes o health checks con la **password antigua**.
+
 ---
 
 ## 8. Troubleshooting
@@ -170,6 +216,11 @@ kubectl -n weblogic-14c delete pod -l weblogic.domainUID=prd-nexia
 | Console :7002 no abre | IngressRoute, entryPoint Traefik, DNS, **firewall host** ([FIREWALL.md](FIREWALL.md)) |
 | Error RCU | `rcu_admin_password` vs `ORACLE_PASSWORD`; connect string host:puerto/servicio |
 | Nombre de secreto incorrecto | Domain CR no encuentra credentials / RCU tras renombrar domainUID |
+| Remote Console Start MS → *Connection refused* …`:5556` | **Esperado** sin Machine remota: usa `kubectl delete pod` (sección 5) |
+| Servers UNREACHABLE en consola, pods Running | Reinicia MS (o todos); revisa password/`boot.properties` desalineados |
+| Security warnings (091031–091033) | Hardening opcional; no = dominio caído (README) |
+| umask 027 en keystores/`boot.properties` | Dirs del path ≤ `750`, ficheros sensibles `600`; Refresh Cache security report |
+| Operator webhook CrashLoop | Dominio puede seguir operando; validar solo si aplicas Domain y falla el admission webhook |
 
 ```bash
 DOMAIN_UID=prd-nexia
@@ -199,4 +250,6 @@ kubectl -n weblogic-14c cp \
 - **No** publicar 1521 (Oracle) ni 2049 (NFS) al exterior.  
 - Contraseñas distintas de las de la plantilla; rotar si el repo se copió en claro.  
 - Preferir certificado con nombre de tu FQDN (no solo self-signed) si el host es público.  
-- Firewall del host: solo puertos necesarios ([FIREWALL.md](FIREWALL.md)).
+- Firewall del host: solo puertos necesarios ([FIREWALL.md](FIREWALL.md)).  
+- No expongas T3/8011 al exterior; apps vía Ingress propia o red interna.  
+- Domain home en PVC: evita `775` en padres del path de security (umask 027 / production mode).
