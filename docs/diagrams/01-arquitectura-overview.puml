@@ -1,0 +1,78 @@
+@startuml 01-arquitectura-overview
+!theme plain
+skinparam backgroundColor #F7F9FC
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.5
+skinparam noteBackgroundColor #FFF7ED
+skinparam noteBorderColor #F97316
+skinparam noteFontColor #9A3412
+
+title Arquitectura — WebLogic en k3s (este repositorio)\nFQDN de ejemplo: <b>middleware.host.com</b>
+
+skinparam package {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  FontColor #0F172A
+  FontStyle bold
+}
+skinparam rectangle {
+  BorderColor #64748B
+  FontColor #0F172A
+}
+skinparam component {
+  BackgroundColor #E2E8F0
+  BorderColor #475569
+  FontColor #0F172A
+}
+
+actor "Operador / Admin\n(Remote Console)" as User #DBEAFE
+cloud "Internet / DNS" as Net #E0F2FE
+
+package "Host / edge" as Edge #F1F5F9 {
+  rectangle "**nftables**\nsolo :7002 (recomendado)" as FW #FEF3C7
+  rectangle "**Traefik** (kube-system)\nentryPoint weblogic\nTLS :7002" as Traefik #CFFAFE
+}
+
+package "namespace: weblogic-14c" as NS #ECFDF5 {
+  rectangle "**AdminServer**\n:7001 /console /em" as Admin #BBF7D0
+  rectangle "**wls_cluster**\nwls-ms1 · wls-ms2\n:8011" as Cluster #86EFAC
+  database "**Oracle Free**\n:1521 (solo cluster)\nRCU schemas" as Ora #FDE68A
+  storage "**PVC domain-shared**\nNFS RWX\ndomain home" as PVC #FBCFE8
+}
+
+package "namespace: weblogic-operator" as WKO #EEF2FF {
+  rectangle "**WebLogic Kubernetes\nOperator (WKO)**\nciclo de vida de pods" as Op #A5B4FC
+}
+
+User -[#2563EB]-> Net : HTTPS Remote Console
+Net -[#2563EB]-> FW
+FW -[#0D9488]-> Traefik
+Traefik -[#059669]-> Admin : HTTP :7001
+Admin -[#16A34A]-> Cluster : dominio / apps
+Cluster -[#CA8A04]-> Ora : JDBC RCU / JRF
+Admin -[#DB2777]-> PVC
+Cluster -[#DB2777]-> PVC
+Op -[#4F46E5]-> Admin
+Op -[#4F46E5]-> Cluster
+
+note right of Traefik
+  **No publicar al exterior:**
+  1521 · 2049 · 7001 · 8011
+  Apps de negocio / Kafka =
+  otros repositorios.
+end note
+
+legend right
+  |= Color |= Capa |
+  | <#CFFAFE> | Edge / Traefik |
+  | <#BBF7D0> | WebLogic |
+  | <#FDE68A> | Base de datos |
+  | <#FBCFE8> | Persistencia |
+  | <#A5B4FC> | Operator |
+endlegend
+
+@enduml

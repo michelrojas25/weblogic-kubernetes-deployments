@@ -1,0 +1,53 @@
+@startuml 03-namespaces-storage
+!theme plain
+skinparam backgroundColor #F7F9FC
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 12
+skinparam roundCorner 12
+skinparam ArrowColor #475569
+skinparam packageStyle rectangle
+
+title Namespaces, persistencia y puertos (guía rápida)
+
+package "kube-system" as KS #CFFAFE {
+  [Traefik\n:7002 HTTPS] as T
+}
+
+package "weblogic-operator" as WO #EEF2FF {
+  [WKO Controller] as C
+  [Webhook\n(opcional)] as W
+}
+
+package "weblogic-14c" as WL #ECFDF5 {
+  [AdminServer :7001/:7002*] as A
+  [Managed :8011] as M
+  database "oracle :1521" as O
+  cloud "PVC\nnfs-backend" as NB #FBCFE8
+  cloud "PVC\ndomain-shared" as DS #F9A8D4
+  cloud "PVC\noracle-data" as OD #FDE68A
+}
+
+node "Host k3s" as Host #FEF3C7 {
+  folder "Export NFS\n(host path)" as NFS
+}
+
+T -[#0D9488]-> A : IngressRoute admin
+C -[#4F46E5]-> A
+C -[#4F46E5]-> M
+A -[#DB2777]-> DS
+M -[#DB2777]-> DS
+DS -[#BE185D]-> NB
+NB -[#B45309]-> NFS
+O -[#CA8A04]-> OD
+
+note as N1
+  **Puertos**
+  <#0D9488> **7002** — exterior (Traefik)
+  <#64748B> **7001 / 8011 / 1521** — solo cluster
+  <#B45309> **2049** — NFS host (no Internet)
+end note
+
+N1 .. T
+
+@enduml

@@ -1,0 +1,53 @@
+@startuml 02-lifecycle-operator
+!theme plain
+skinparam backgroundColor #F7F9FC
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam roundCorner 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.5
+skinparam noteBackgroundColor #FFF7ED
+skinparam noteBorderColor #F97316
+skinparam noteFontColor #9A3412
+
+title Ciclo de vida — On-prem (Machines) vs WKO (este diseño)
+
+package "On-prem clásico" as OnPrem #FEF2F2 {
+  rectangle "**Remote Console**\nbotón Start / Shutdown" as RC1 #FECACA
+  rectangle "**AdminServer**" as ADM1 #FCA5A5
+  rectangle "**Machine + Node Manager**\nIP host :5556 (remoto)" as NM1 #F87171
+  rectangle "**weblogic.Server**\nen el host" as S1 #EF4444
+}
+
+package "Kubernetes + WKO (este repo)" as K8s #ECFDF5 {
+  rectangle "**Domain / Cluster CR**\nreplicas · serverStartPolicy" as CR #BBF7D0
+  rectangle "**WebLogic Operator**" as OP #A5B4FC
+  rectangle "**Pod**\nNM local 127.0.0.1:5556\n+ weblogic.Server" as POD #86EFAC
+  rectangle "**kubectl delete pod**\n(reinicio correcto)" as KD #6EE7B7
+}
+
+RC1 -[#DC2626]-> ADM1
+ADM1 -[#DC2626]-> NM1
+NM1 -[#DC2626]-> S1
+
+CR -[#16A34A]-> OP
+OP -[#4F46E5]-> POD
+KD -[#059669]-> OP : recrea pod
+
+RC1 .[#94A3B8].> POD : <<Start por NM remoto>>\n**Connection refused**\n(esperado)
+
+note bottom of K8s
+  No configures **Machines** para operar el lab.
+  Remote Console: monitorizar / configurar.
+  Lifecycle: **Operator** + kubectl.
+end note
+
+legend right
+  |= Color |= Modelo |
+  | <#FECACA> | On-prem Machine + NM |
+  | <#A5B4FC> | Operator (fuente de verdad) |
+  | <#86EFAC> | Pod WebLogic |
+endlegend
+
+@enduml

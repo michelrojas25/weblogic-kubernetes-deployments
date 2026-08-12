@@ -2,12 +2,24 @@
 
 Repositorio de **infraestructura**: desplegar **Oracle WebLogic Server** en Kubernetes (**k3s** / **Rancher**) con el **WebLogic Kubernetes Operator**, domain home en **NFS**, **Oracle** para RCU y **Traefik** para la consola.
 
-| Este repo | Otro repo (recomendado) |
+| Este repo | Otros repos (serie) |
 |---|---|
-| Dominio WLS, cluster, secretos de infra, Ingress admin | Aplicaciones WAR, integraciones, pipelines |
-| Versiones de **instalación** vía Kustomize overlays | Build y deploy de cada app al cluster |
+| Dominio WLS, cluster, secretos de infra, Ingress admin | Apps WAR / pipelines (`weblogic-apps`, etc.) |
+| Versiones de **instalación** vía Kustomize overlays | IdP / SSO: **Keycloak + LDAP + SAML** (repo aparte, p. ej. `keycloak-saml`) |
 
 Nombre del repositorio GitHub: **`weblogic-kubernetes-deployments`**
+
+---
+
+## Arquitectura
+
+Diagrama consolidado del proyecto (Traefik, Operator, Admin/cluster, Oracle, NFS). FQDN de ejemplo: `middleware.host.com`.
+
+![Arquitectura WebLogic en k3s](docs/diagrams/01-arquitectura-overview.png)
+
+**Detalle completo** (namespaces, PVC, puertos, lifecycle Operator vs Machines, flujo de install y resto de diagramas PlantUML): [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+
+**No incluye este repo:** Kafka, apps de negocio, Keycloak/LDAP/SAML, ni NodePort de 1521/7001/8011.
 
 ---
 
@@ -21,31 +33,15 @@ deploy/overlays/<otra-versión>/  ← PSU, staging, 15c, etc. sin duplicar todo
 
 - Vista clara: **base vs overlays por versión**.  
 - Un cambio en `base/` se reutiliza en todos los overlays.  
-- Las aplicaciones van en un **repositorio aparte**.
+- Las aplicaciones y el IdP SAML van en **repositorios aparte**.
 
 Detalle: [docs/KUSTOMIZE.md](docs/KUSTOMIZE.md).
 
 ---
 
-## Alcance técnico
-
-```
-Internet
-   │
-   ▼
-Traefik :7002 (TLS) ──► AdminServer :7001   /console  /em
-                            │
-                       domain home NFS (RWX)
-                       └── wls_cluster (ms1, ms2 :8011)
-                            │
-                            └── oracle :1521 (solo cluster) → RCU FIN14_*
-```
-
-**No incluye:** Kafka, apps de negocio, ni NodePort de 1521/7001/8011.
-
----
-
 ## Por qué no hay Machines (todo lo mueve el Operator)
+
+Diagrama lifecycle (on-prem vs WKO): [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md#ciclo-de-vida-operator-no-machines).
 
 En un dominio **on-prem clásico** sueles tener:
 
@@ -78,17 +74,9 @@ En la práctica del pod:
 | Ver estado runtime | Remote Console **Monitoring** + `kubectl get domain/pods` | Confiar solo en “Restart?” o en Start fallido |
 | Configurar el dominio | Edit Tree / cambios + activate; reinicios vía **pods** | Asumir Machines + NM como en VM |
 
-```
-  Remote Console ──HTTPS──► Traefik :7002 ──► AdminServer
-                                                    │
-                 Start/Shutdown clásico ──✘──►  NM en pod (127.0.0.1:5556)
+Resumen: **no “falta” configurar Machines**; el **operator sustituye** ese modelo. Remote Console: **monitorizar, configurar y security report**, no orquestar arranque en k8s.
 
-  WebLogic Operator ──✓──► Pods Admin / wls-ms*  (lifecycle real)
-```
-
-Resumen: **no “falta” configurar Machines** para que el lab funcione; el **operator sustituye** ese modelo. Remote Console sigue siendo útil para **monitorizar, configurar y reportes de seguridad**, no como orquestador de arranque en k8s.
-
-Más detalle operativo: [docs/OPERACIONES.md](docs/OPERACIONES.md) (ciclo de vida, reinicios, permisos).
+Más detalle: [docs/OPERACIONES.md](docs/OPERACIONES.md).
 
 ---
 
@@ -104,12 +92,12 @@ weblogic-kubernetes-deployments/
 │       └── wls-14.1.2-example-staging/  # plantilla de otro entorno
 ├── docker/                           # build weblogic-14c:local + WDT
 ├── docs/
+│   ├── diagrams/                     # PlantUML (.puml) + PNG/SVG
 │   └── images/                       # capturas validación (Remote Console)
 ├── host/nftables/                    # plantilla firewall (nft)
 ├── scripts/
 └── traefik/                          # entryPoint :7002
 ```
-
 ---
 
 ## Qué cambiar vs qué puede quedar
@@ -233,7 +221,8 @@ En LinkedIn la historia queda en dos capítulos limpios: **plataforma** → **ap
 | [docs/TLS-TRAEFIK.md](docs/TLS-TRAEFIK.md) | Certificado SSL |
 | [docs/OPERACIONES.md](docs/OPERACIONES.md) | Dominio, BD, backup |
 | [docs/RANCHER-K3S.md](docs/RANCHER-K3S.md) | k3s + Rancher |
-| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Diagrama |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Arquitectura completa (todos los diagramas + tablas) |
+| [docs/diagrams/](docs/diagrams/) | Fuentes PlantUML + PNG/SVG |
 | [docs/REQUISITOS.md](docs/REQUISITOS.md) | Hardware |
 | [docs/images/](docs/images/) | Capturas Remote Console (validación) |
 

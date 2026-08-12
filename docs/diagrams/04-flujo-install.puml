@@ -1,0 +1,31 @@
+@startuml 04-flujo-install
+!theme plain
+skinparam backgroundColor #F7F9FC
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam roundCorner 10
+skinparam activityBackgroundColor #E0F2FE
+skinparam activityBorderColor #0284C7
+skinparam activityDiamondBackgroundColor #FEF3C7
+skinparam activityDiamondBorderColor #D97706
+
+title Flujo de instalación (overlay wls-14.1.2)
+
+start
+:#FEF3C7:Clonar repo · definir **FQDN**;
+:#DBEAFE:Crear secrets desde *.example\n(WebLogic / RCU / OPSS);
+:#CFFAFE:Binarios Oracle → docker/artifacts\n**./docker/build.sh**;
+:#A5B4FC:./scripts/00-install-operator.sh;
+:#BBF7D0:Traefik entryPoint :7002\n+ nftables (opcional);
+:#86EFAC:OVERLAY=wls-14.1.2\n**./scripts/install.sh**;
+:#FDE68A:Esperar Domain Available\nAdmin + MS RUNNING;
+:#E0E7FF:Validar con Remote Console\n+ kubectl get domain;
+stop
+
+legend right
+  Sigue el README sección **Instalación**
+  y **Validación con Remote Console**.
+endlegend
+
+@enduml
